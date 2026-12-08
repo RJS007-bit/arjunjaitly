@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARJUN JAITLY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#111; --bg:#fff; --font:"Work Sans","Helvetica Neue",Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--font); font-weight:300; overflow:hidden; }
+  button, a { all:unset; cursor:pointer; color:var(--ink); }
+  .viewer { height:100vh; display:grid; grid-template-columns:clamp(40px,4vw,72px) minmax(0,1fr) clamp(40px,4vw,72px) minmax(220px,34vw); grid-template-rows:minmax(0,1fr); align-items:center; padding:clamp(56px,9vh,96px) 0 clamp(32px,6vh,64px); }
+  .arrow { display:grid; place-items:center; height:60px; width:100%; opacity:.9; }
+  .arrow:hover { opacity:.45; }
+  .arrow svg, .tool svg { width:22px; height:36px; stroke:var(--ink); fill:none; stroke-width:1.2; }
+  .stage { height:100%; display:flex; align-items:center; justify-content:center; min-width:0; }
+  .stage img { max-width:100%; max-height:100%; width:auto; height:auto; display:block; }
+  .text { padding:0 clamp(24px,4vw,72px) 0 clamp(8px,1vw,16px); }
+  .text h1 { font-weight:300; font-size:clamp(34px,4.6vw,76px); line-height:1.1; letter-spacing:-.01em; margin-bottom:clamp(16px,3vh,32px); }
+  .text p { font-size:clamp(13px,1vw,15px); line-height:1.5; letter-spacing:.02em; white-space:pre-line; }
+  .text:empty { display:none; }
+  .tool { position:fixed; top:clamp(18px,3.5vh,36px); }
+  .tool svg { width:30px; height:30px; stroke-width:1.1; }
+  .tool:hover { opacity:.45; }
+  #full { left:clamp(14px,1.6vw,28px); }
+  #close { right:clamp(14px,1.6vw,28px); }
+  @media (max-width:760px) {
+    .viewer { grid-template-columns:36px minmax(0,1fr) 36px; grid-template-rows:minmax(0,1fr) auto; padding:64px 0 24px; row-gap:18px; }
+    .text { grid-column:1 / -1; padding:0 20px; }
+    .text h1 { font-size:32px; }
+    #full { display:none; }
+  }
+</style>
+</head>
+<body>
+<button class="tool" id="full" aria-label="Fullscreen"><svg viewBox="0 0 30 30"><path d="M18 3h9v9M12 27H3v-9M27 3l-9 9M3 27l9-9"/></svg></button>
+<a class="tool" id="close" href="index.html" aria-label="Close"><svg viewBox="0 0 30 30"><path d="M3 3l24 24M27 3L3 27"/></svg></a>
+<div class="viewer">
+  <button class="arrow" id="prev" aria-label="Previous"><svg viewBox="0 0 22 36"><path d="M18 2L4 18l14 16"/></svg></button>
+  <div class="stage"><img id="img" alt=""></div>
+  <button class="arrow" id="next" aria-label="Next"><svg viewBox="0 0 22 36"><path d="M4 2l14 16L4 34"/></svg></button>
+  <div class="text" id="text"></div>
+</div>
+<script src="works.js"></script>
+<script>
+  var n = works.length, i = parseInt(new URLSearchParams(location.search).get("i"), 10);
+  if (isNaN(i) || i < 0 || i >= n) i = 0;
+  function show() {
+    var w = works[i], im = document.getElementById("img");
+    im.src = w.src; im.alt = w.alt || "";
+    var t = document.getElementById("text"), html = "";
+    if (w.title) html += "<h1>" + w.title + "</h1>";
+    if (w.caption) html += "<p>" + w.caption + "</p>";
+    t.innerHTML = html;
+    history.replaceState(null, "", "?i=" + i);
+  }
+  function go(d) { i = (i + d + n) % n; show(); }
+  document.getElementById("prev").onclick = function () { go(-1); };
+  document.getElementById("next").onclick = function () { go(1); };
+  document.getElementById("full").onclick = function () {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") go(-1);
+    if (e.key === "ArrowRight") go(1);
+    if (e.key === "Escape" && !document.fullscreenElement) location.href = "index.html";
+  });
+  show();
+</script>
+</body>
+</html>

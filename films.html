@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Films — ARJUN JAITLY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-info is-site">
+<div class="page">
+  <header>
+    <div class="bar">
+      <a class="name" href="index.html">ARJUN JAITLY</a>
+      <a class="about" href="information.html">About</a>
+      <nav class="site-nav">
+        <a href="index.html#overview" data-view="grid">Overview</a>
+        <a href="commissions.html">Portraits / Commissions</a>
+        <a href="projects.html">Projects</a>
+        <a href="films.html" aria-current="page">Films</a>
+      </nav>
+    </div>
+  </header>
+  <main class="proj">
+    <aside class="proj-side">
+      <details class="proj-group" open>
+        <summary>Films</summary>
+        <ul>
+          <li><a href="#" data-project="film-1">The Writer and His Cigarette</a></li>
+        </ul>
+      </details>
+    </aside>
+    <section class="proj-stage" aria-live="polite">
+      <div class="proj-panel" id="film-1">
+        <video controls playsinline preload="metadata" src="videos/film-1.mp4"></video>
+      </div>
+    </section>
+  </main>
+  <script>
+  var links = document.querySelectorAll('.proj-side a');
+  function show(id) {
+    links.forEach(function (x) { x.classList.toggle('on', x.dataset.project === id); });
+    document.querySelectorAll('.proj-panel').forEach(function (p) {
+      p.hidden = p.id !== id;
+      var v = p.querySelector('video'); if (v && p.hidden) v.pause();
+    });
+  }
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); show(a.dataset.project); });
+  });
+  show("film-1");
+  </script>
+</div>
+</body>
+</html>

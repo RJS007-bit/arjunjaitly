@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARJUN JAITLY — Photographer / Director</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="bar">
+      <a class="name" href="index.html">ARJUN JAITLY</a>
+      <a class="about" href="information.html">About</a>
+      <nav class="site-nav">
+        <a href="index.html#overview" data-view="grid">Overview</a>
+        <a href="commissions.html">Portraits / Commissions</a>
+        <a href="projects.html">Projects</a>
+        <a href="films.html">Films</a>
+      </nav>
+    </div>
+  </header>
+  <main class="stage"><figure id="fig"></figure><div class="grid" id="grid"></div></main>
+  <div class="pager"><a class="ig" href="https://www.instagram.com/arjun.jai_tly/" target="_blank" rel="noopener">Instagram</a><span class="mid"><span class="nav-single"><button id="prev">Prev</button> / <button id="next">Next</button></span><span class="views"><span class="grid-tools"><button id="arrange">Reorder</button><span class="arr-tools"> &nbsp;·&nbsp; <button id="copyorder">Copy order</button> &nbsp;·&nbsp; <button id="resetorder">Reset</button></span></span></span></span><a class="em" href="mailto:arjunjaitly@gmail.com">arjunjaitly@gmail.com</a></div>
+</div>
+<script src="works.js"></script>
+<script>
+  var i = 0, fig = document.getElementById("fig");
+  function show() {
+    if (!works.length) { fig.innerHTML = '<div class="placeholder">Drop images in /images<br>and list them in index.html</div>'; return; }
+    var w = works[i];
+    fig.innerHTML = '<div class="frame"><img src="' + w.src + '" alt="' + (w.alt || "") + '"></div>';
+  }
+  function go(d) { if (works.length) { i = (i + d + works.length) % works.length; show(); } }
+  function manual(d) { go(d); if (document.body.classList.contains("is-grid") === false) play(true); }
+  document.getElementById("prev").onclick = function () { manual(-1); };
+  document.getElementById("next").onclick = function () { manual(1); };
+  fig.onclick = function () {
+    if (!document.body.classList.contains("is-site")) {
+      setSite(true); setView("grid");
+      history.replaceState(null, "", "#overview"); markNav();
+      return;
+    }
+    location.href = "image.html?i=" + i;
+  };
+  function setSite(on) { document.body.classList.toggle("is-site", on); }
+  function markNav() {
+    var hsh = location.hash || "#overview";
+    [].forEach.call(document.querySelectorAll(".site-nav a"), function (a) {
+      var href = a.getAttribute("href");
+      if (href.indexOf("#") > -1 && href.slice(href.indexOf("#")) === hsh && document.body.classList.contains("is-site")) a.setAttribute("aria-current", "page");
+      else if (href.indexOf("#") > -1) a.removeAttribute("aria-current");
+    });
+  }
+  document.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") manual(-1); if (e.key === "ArrowRight") manual(1); });
+  var grid = document.getElementById("grid");
+  var buttons = document.querySelectorAll("[data-view]");
+  var navLinks = document.querySelectorAll(".site-nav [data-view]");
+  function open(n) { i = n; setView("single"); }
+  // ---- free-form grid: every image has x, y, w (percent of grid width) ----
+  var arranging = false, z = 1, cells = [], ROWSTEP = 32, W0 = 20, COLS = 4;
+  var isMobile = function () { return window.innerWidth <= 760; };
+  function gridW() { return grid.getBoundingClientRect().width; }
+  // Default layout (after kaanalexanderolcay.com): 4 columns, every cell the same square.
+  // Portraits fill the cell's height; landscapes fill its width. Each is centred in its cell.
+  var CELL = 22, GAP = 4, COLS = 4;   // percent of grid width
+  function autoPlace() {
+    var out = [];
+    works.forEach(function (w, n) {
+      var img = cells[n] && cells[n].querySelector("img");
+      var ar = (img && img.naturalWidth) ? img.naturalHeight / img.naturalWidth : 1.25;   // height / width
+      var k = w.scale || 1;   // optional per-image size tweak (set in works.js)
+      var iw = (ar >= 1 ? CELL / ar : CELL) * k, ih = (ar >= 1 ? CELL : CELL * ar) * k;
+      var x0 = (n % COLS) * (CELL + GAP), y0 = Math.floor(n / COLS) * (CELL + GAP);
+      out[n] = { x: x0 + (CELL - iw) / 2, y: y0 + (CELL - ih) / 2, w: iw };
+    });
+    return out;
+  }
+  function pos(w, n, img) {
+    if (w.x !== undefined && w.y !== undefined && w.w !== undefined) return { x: w.x, y: w.y, w: w.w };
+    return autoPlace()[n];
+  }
+  function layout() {
+    if (isMobile()) { grid.style.height = ""; cells.forEach(function (c) { c.style.cssText = ""; }); return; }
+    var W = gridW(), bottom = 0;
+    cells.forEach(function (c, n) {
+      var w = works[n], img = c.querySelector("img"), p = pos(w, n, img);
+      var ar = (img.naturalWidth) ? img.naturalHeight / img.naturalWidth : 1.25;
+      c.style.width = p.w + "%";
+      if (c !== dragging) { c.style.left = p.x + "%"; c.style.top = (p.y * W / 100) + "px"; }
+      bottom = Math.max(bottom, p.y * W / 100 + (p.w * W / 100) * ar);
+    });
+    grid.style.height = Math.round(bottom + 20) + "px";
+  }
+  var dragging = null;
+  function saveOrder() { try { localStorage.setItem("works-order-v2", JSON.stringify(works.map(function (w) { return w.src; }))); } catch (e) {} }
+  var raf = 0;
+  function relayout() { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }
+  function buildGrid() {
+    grid.innerHTML = ""; cells = [];
+    works.forEach(function (w, n) {
+      var b = document.createElement("button");
+      b.dataset.src = w.src;
+      b.innerHTML = '<img draggable="false" src="' + w.src + '" alt="' + (w.alt || "") + '">';
+      b.querySelector("img").addEventListener("load", relayout);
+      b.onclick = function () { if (!arranging) location.href = "image.html?i=" + works.indexOf(w); };
+      b.addEventListener("pointerdown", function (e) {
+        if (!arranging || isMobile() || (e.button !== undefined && e.button !== 0)) return;
+        e.preventDefault();
+        var gr = grid.getBoundingClientRect(), br = b.getBoundingClientRect();
+        var offX = e.clientX - br.left, offY = e.clientY - br.top;
+        dragging = b; b.style.zIndex = ++z; b.classList.add("drag");
+        var move = function (ev) {
+          var W = gridW(), r = grid.getBoundingClientRect();
+          b.style.left = (ev.clientX - r.left - offX) + "px";
+          b.style.top = (ev.clientY - r.top - offY) + "px";
+          // which slot is the pointer over?
+          var cx = (ev.clientX - r.left) / W * 100, cy = (ev.clientY - r.top) / W * 100;
+          var col = Math.max(0, Math.min(COLS - 1, Math.floor(cx / (CELL + GAP))));
+          var row = Math.max(0, Math.floor(cy / (CELL + GAP)));
+          var target = Math.min(cells.length - 1, row * COLS + col), from = cells.indexOf(b);
+          if (target !== from) {
+            cells.splice(target, 0, cells.splice(from, 1)[0]);
+            works.splice(target, 0, works.splice(from, 1)[0]);
+            layout();
+          }
+        };
+        var up = function () {
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+          document.removeEventListener("pointercancel", up);
+          dragging = null; b.classList.remove("drag"); saveOrder(); layout();
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+        document.addEventListener("pointercancel", up);
+      });
+      grid.appendChild(b); cells.push(b);
+    });
+    layout();
+  }
+  function setArrange(on) {
+    arranging = on;
+    document.body.classList.toggle("arranging", on);
+    document.getElementById("arrange").textContent = on ? "Done" : "Reorder";
+  }
+  document.getElementById("arrange").onclick = function () { setArrange(!arranging); };
+  document.getElementById("copyorder").onclick = function () {
+    var txt = works.map(function (w, n) { return (n + 1) + ". " + w.src.replace("images/", ""); }).join("\n");
+    var btn = this, done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy order"; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
+    else { var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); done(); }
+  };
+  document.getElementById("resetorder").onclick = function () {
+    try { localStorage.removeItem("works-order-v2"); } catch (e) {}
+    location.reload();
+  };
+  window.addEventListener("resize", relayout);
+  buildGrid();
+  // auto-advance: 1.3 seconds per image, loops through the whole set
+  var timer = null;
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function play(on) { clearInterval(timer); if (on && !still && works.length > 1) timer = setInterval(function () { go(1); }, 1300); }
+  function setView(v) {
+    play(v === "single");
+    if (v !== "grid" && typeof setArrange === "function") setArrange(false);
+    document.body.classList.toggle("is-grid", v === "grid");
+    if (v === "single") show();
+    if (v === "grid") relayout();
+  }
+  buttons.forEach(function (b) { b.onclick = function (e) { e.preventDefault(); setSite(true); setView(b.dataset.view); history.replaceState(null, "", b.getAttribute("href").slice(b.getAttribute("href").indexOf("#"))); markNav(); }; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "g") setView("grid");
+    if (e.key === "s") setView("single");
+  });
+  var hash = location.hash;
+  if (hash === "#portraits" || hash === "#overview") { setSite(true); setView("grid"); markNav(); }
+  else setView("single");
+</script>
+</body>
+</html>
