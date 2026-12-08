@@ -32,6 +32,7 @@
     if (!works.length) { fig.innerHTML = '<div class="placeholder">Drop images in /images<br>and list them in index.html</div>'; return; }
     var w = works[i];
     fig.innerHTML = '<div class="frame"><img src="' + w.src + '" alt="' + (w.alt || "") + '"></div>';
+    new Image().src = works[(i + 1) % works.length].src;
   }
   function go(d) { if (works.length) { i = (i + d + works.length) % works.length; show(); } }
   function manual(d) { go(d); if (document.body.classList.contains("is-grid") === false) play(true); }
@@ -103,7 +104,7 @@
     works.forEach(function (w, n) {
       var b = document.createElement("button");
       b.dataset.src = w.src;
-      b.innerHTML = '<img draggable="false" src="' + w.src + '" alt="' + (w.alt || "") + '">';
+      b.innerHTML = '<img draggable="false" src="' + w.src.replace("images/", "images/thumbs/") + '" alt="' + (w.alt || "") + '">';
       b.querySelector("img").addEventListener("load", relayout);
       b.onclick = function () { if (!arranging) location.href = "image.html?i=" + works.indexOf(w); };
       b.addEventListener("pointerdown", function (e) {
